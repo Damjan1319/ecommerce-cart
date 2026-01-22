@@ -12,42 +12,42 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Mailable klasa za slanje dnevnog izveštaja o prodaji
+ * Mailable class for sending daily sales reports
  */
 class DailySalesReport extends Mailable
 {
     use Queueable, SerializesModels;
 
     /**
-     * Datum za koji se generiše izveštaj.
+     * Date for which the report is generated.
      */
     public string $date;
 
     /**
-     * Lista prodaja za taj dan.
+     * List of sales for that day.
      */
     public $sales;
 
     /**
-     * Ukupna vrednost prodaje za taj dan.
+     * Total sales value for that day.
      */
     public float $totalSales;
 
     /**
-     * Ukupan broj prodanih proizvoda.
+     * Total number of products sold.
      */
     public int $totalItems;
 
     /**
-     * Kreira novu mailable instance.
+     * Create a new mailable instance.
      * 
-     * @param string $date Datum u formatu Y-m-d
+     * @param string $date Date in Y-m-d format
      */
     public function __construct(string $date)
     {
         $this->date = $date;
 
-        // Učitavanje prodaja za dati dan
+        // Load sales for the given day
         $this->sales = Sale::with('product')
             ->whereDate('created_at', $date)
             ->get()
@@ -63,23 +63,23 @@ class DailySalesReport extends Mailable
             })
             ->values();
 
-        // Izračunavanje ukupne vrednosti i količine
+        // Calculate total value and quantity
         $this->totalSales = Sale::whereDate('created_at', $date)->sum('total');
         $this->totalItems = Sale::whereDate('created_at', $date)->sum('quantity');
     }
 
     /**
-     * Vraća envelope poruke (naslov i pošiljalac).
+     * Get the message envelope (subject and sender).
      */
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Dnevni izveštaj o prodaji - ' . $this->date,
+            subject: 'Daily Sales Report - ' . $this->date,
         );
     }
 
     /**
-     * Vraća definiciju sadržaja poruke.
+     * Get the message content definition.
      */
     public function content(): Content
     {
@@ -95,7 +95,7 @@ class DailySalesReport extends Mailable
     }
 
     /**
-     * Vraća priloge za poruku.
+     * Get the attachments for the message.
      *
      * @return array<int, \Illuminate\Mail\Mailables\Attachment>
      */

@@ -7,34 +7,34 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Seeder za kreiranje admin korisnika
+ * Seeder for creating admin user
  * 
- * Kreira dummy admin korisnika koji će primati email obaveštenja
- * o niskom stanju zaliha i dnevne izveštaje o prodaji.
+ * Creates a dummy admin user who will receive email notifications
+ * about low stock levels and daily sales reports.
  */
 class AdminUserSeeder extends Seeder
 {
     /**
-     * Pokreće seeder.
+     * Run the seeder.
      */
     public function run(): void
     {
-        // Provera da li admin već postoji
+        // Check if admin already exists
         $admin = User::where('email', 'admin@example.com')->first();
 
         if (!$admin) {
-            // Kreiranje admin korisnika
+            // Create admin user
             User::create([
-                'name' => 'Admin Korisnik',
+                'name' => 'Admin User',
                 'email' => 'admin@example.com',
-                'password' => Hash::make('password'), // Default password za testiranje
+                'password' => Hash::make('password'), // Default password for testing
             ]);
 
-            $this->command->info('Admin korisnik je uspešno kreiran.');
+            $this->command->info('Admin user successfully created.');
             $this->command->info('Email: admin@example.com');
             $this->command->info('Password: password');
         } else {
-            $this->command->info('Admin korisnik već postoji.');
+            $this->command->info('Admin user already exists.');
         }
     }
 }

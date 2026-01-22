@@ -15,13 +15,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Kreiranje admin korisnika
+        // Create admin user
         $this->call(AdminUserSeeder::class);
 
-        // Kreiranje test proizvoda
+        // Create test products
         $this->call(ProductSeeder::class);
 
-        // Kreiranje test korisnika (opciono)
+        // Create test user (optional)
         User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',

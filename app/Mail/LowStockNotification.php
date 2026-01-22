@@ -11,19 +11,19 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Mailable klasa za slanje obaveštenja o niskom stanju zaliha
+ * Mailable class for sending low stock notifications
  */
 class LowStockNotification extends Mailable
 {
     use Queueable, SerializesModels;
 
     /**
-     * Proizvod sa niskim stanjem zaliha.
+     * Product with low stock levels.
      */
     public Product $product;
 
     /**
-     * Kreira novu mailable instance.
+     * Create a new mailable instance.
      * 
      * @param Product $product
      */
@@ -33,17 +33,17 @@ class LowStockNotification extends Mailable
     }
 
     /**
-     * Vraća envelope poruke (naslov i pošiljalac).
+     * Get the message envelope (subject and sender).
      */
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Upozorenje: Nisko stanje zaliha - ' . $this->product->name,
+            subject: 'Warning: Low Stock Alert - ' . $this->product->name,
         );
     }
 
     /**
-     * Vraća definiciju sadržaja poruke.
+     * Get the message content definition.
      */
     public function content(): Content
     {
@@ -56,7 +56,7 @@ class LowStockNotification extends Mailable
     }
 
     /**
-     * Vraća priloge za poruku.
+     * Get the attachments for the message.
      *
      * @return array<int, \Illuminate\Mail\Mailables\Attachment>
      */

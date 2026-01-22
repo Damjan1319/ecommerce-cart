@@ -10,19 +10,19 @@ return new class extends Migration
      * Run the migrations.
      */
     /**
-     * Kreira tabelu stavki korpe.
-     * Svaka stavka je povezana sa korisnikom i proizvodom.
+     * Creates the cart items table.
+     * Each item is connected to a user and a product.
      */
     public function up(): void
     {
         Schema::create('cart_items', function (Blueprint $table) {
-            $table->id(); // Primarni ključ
-            $table->foreignId('user_id')->constrained()->onDelete('cascade'); // Spoljni ključ ka users tabeli
-            $table->foreignId('product_id')->constrained()->onDelete('cascade'); // Spoljni ključ ka products tabeli
-            $table->integer('quantity')->default(1); // Količina proizvoda u korpi
-            $table->timestamps(); // created_at i updated_at timestamp-ovi
+            $table->id(); // Primary key
+            $table->foreignId('user_id')->constrained()->onDelete('cascade'); // Foreign key to users table
+            $table->foreignId('product_id')->constrained()->onDelete('cascade'); // Foreign key to products table
+            $table->integer('quantity')->default(1); // Product quantity in cart
+            $table->timestamps(); // created_at and updated_at timestamps
             
-            // Osiguravamo da korisnik ne može da ima duplu stavku za isti proizvod
+            // Ensure user cannot have duplicate items for the same product
             $table->unique(['user_id', 'product_id']);
         });
     }

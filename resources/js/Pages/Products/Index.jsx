@@ -3,28 +3,30 @@ import { Head } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { router } from '@inertiajs/react';
+import Toast from '@/Components/Toast';
 
 /**
- * Komponenta za prikaz liste proizvoda
+ * Product List Component
  * 
- * Prikazuje sve proizvode sa mogućnošću dodavanja u korpu.
- * Koristi API pozive za učitavanje proizvoda i dodavanje u korpu.
+ * Displays all products with the ability to add to cart.
+ * Uses API calls to load products and add to cart.
  */
 export default function Products({ auth }) {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [addingToCart, setAddingToCart] = useState({});
+    const [toast, setToast] = useState({ show: false, message: '', type: 'info' });
 
     /**
-     * Učitava proizvode sa API-ja
+     * Loads products from API
      */
     useEffect(() => {
         loadProducts();
     }, []);
 
     /**
-     * Učitava listu proizvoda
+     * Loads product list
      */
     const loadProducts = async () => {
         try {
@@ -33,7 +35,7 @@ export default function Products({ auth }) {
             setProducts(response.data.data.data || []);
             setError(null);
         } catch (err) {
-            setError('Greška pri učitavanju proizvoda.');
+            setError('Error loading products.');
             console.error(err);
         } finally {
             setLoading(false);
@@ -41,7 +43,7 @@ export default function Products({ auth }) {
     };
 
     /**
-     * Dodaje proizvod u korpu
+     * Adds product to cart
      */
     const addToCart = async (productId) => {
         try {
@@ -55,10 +57,14 @@ export default function Products({ auth }) {
                 },
             });
             
-            // Preusmeravanje na korpu nakon uspešnog dodavanja
-            router.visit('/cart');
+            setToast({ show: true, message: 'Product added to cart successfully!', type: 'success' });
+            
+            // Redirect to cart after successful addition
+            setTimeout(() => {
+                router.visit('/cart');
+            }, 1000);
         } catch (err) {
-            alert(err.response?.data?.message || 'Greška pri dodavanju proizvoda u korpu.');
+            setToast({ show: true, message: err.response?.data?.message || 'Error adding product to cart.', type: 'error' });
             console.error(err);
         } finally {
             setAddingToCart({ ...addingToCart, [productId]: false });
@@ -70,17 +76,17 @@ export default function Products({ auth }) {
             auth={auth}
             header={
                 <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                    Proizvodi
+                    Products
                 </h2>
             }
         >
-            <Head title="Proizvodi" />
+            <Head title="Products" />
 
             <div className="py-12">
                 <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
                     {loading && (
                         <div className="text-center py-12">
-                            <p className="text-gray-500">Učitavanje proizvoda...</p>
+                            <p className="text-gray-500">Loading products...</p>
                         </div>
                     )}
 
@@ -110,7 +116,7 @@ export default function Products({ auth }) {
 
                                         <div className="flex items-center justify-between mb-4">
                                             <span className="text-2xl font-bold text-blue-600">
-                                                {parseFloat(product.price).toFixed(2)} RSD
+                                                ${parseFloat(product.price).toFixed(2)}
                                             </span>
                                             <span
                                                 className={`text-sm font-medium ${
@@ -122,8 +128,8 @@ export default function Products({ auth }) {
                                                 }`}
                                             >
                                                 {product.stock_quantity > 0
-                                                    ? `Na stanju: ${product.stock_quantity}`
-                                                    : 'Nema na stanju'}
+                                                    ? `In stock: ${product.stock_quantity}`
+                                                    : 'Out of stock'}
                                             </span>
                                         </div>
 
@@ -142,10 +148,10 @@ export default function Products({ auth }) {
                                             }`}
                                         >
                                             {addingToCart[product.id]
-                                                ? 'Dodavanje...'
+                                                ? 'Adding...'
                                                 : product.stock_quantity === 0
-                                                ? 'Nema na stanju'
-                                                : 'Dodaj u korpu'}
+                                                ? 'Out of stock'
+                                                : 'Add to Cart'}
                                         </button>
                                     </div>
                                 </div>
@@ -155,11 +161,20 @@ export default function Products({ auth }) {
 
                     {!loading && !error && products.length === 0 && (
                         <div className="text-center py-12">
-                            <p className="text-gray-500">Nema dostupnih proizvoda.</p>
+                            <p className="text-gray-500">No products available.</p>
                         </div>
                     )}
                 </div>
             </div>
+
+            {/* Toast Notification */}
+            {toast.show && (
+                <Toast
+                    message={toast.message}
+                    type={toast.type}
+                    onClose={() => setToast({ show: false, message: '', type: 'info' })}
+                />
+            )}
         </AuthenticatedLayout>
     );
 }

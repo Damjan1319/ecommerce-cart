@@ -6,48 +6,48 @@ use App\Jobs\SendDailySalesReport;
 use Illuminate\Console\Command;
 
 /**
- * Console komanda za slanje dnevnog izveštaja o prodaji
+ * Console command for sending daily sales report
  * 
- * Ova komanda se pokreće svake večeri (preko cron scheduler-a)
- * i šalje izveštaj o prodaji admin korisniku.
+ * This command runs every evening (via cron scheduler)
+ * and sends sales report to admin user.
  */
 class SendDailySalesReportCommand extends Command
 {
     /**
-     * Ime i potpis console komande.
+     * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'sales:send-daily-report {--date= : Datum za koji se generiše izveštaj (format: Y-m-d). Ako nije naveden, koristi se jučerašnji dan.}';
+    protected $signature = 'sales:send-daily-report {--date= : Date for which to generate report (format: Y-m-d). If not specified, uses yesterday.}';
 
     /**
-     * Opis console komande.
+     * The console command description.
      *
      * @var string
      */
-    protected $description = 'Šalje dnevni izveštaj o prodaji admin korisniku';
+    protected $description = 'Sends daily sales report to admin user';
 
     /**
-     * Izvršava console komandu.
+     * Execute the console command.
      * 
      * @return int
      */
     public function handle(): int
     {
-        // Uzimanje datuma iz opcije ili korišćenje jučerašnjeg dana
+        // Get date from option or use yesterday
         $date = $this->option('date') ?: now()->subDay()->format('Y-m-d');
 
-        $this->info("Generisanje izveštaja za datum: {$date}");
+        $this->info("Generating report for date: {$date}");
 
         try {
-            // Dispatch job-a za slanje izveštaja
+            // Dispatch job to send report
             SendDailySalesReport::dispatch($date);
 
-            $this->info('Job za slanje dnevnog izveštaja je uspešno poslat u queue.');
+            $this->info('Daily sales report job successfully queued.');
 
             return Command::SUCCESS;
         } catch (\Exception $e) {
-            $this->error('Greška pri slanju dnevnog izveštaja: ' . $e->getMessage());
+            $this->error('Error sending daily report: ' . $e->getMessage());
 
             return Command::FAILURE;
         }

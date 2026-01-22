@@ -34,13 +34,13 @@ export default function AuthenticatedLayout({ header, children }) {
                                     href={route('products.index')}
                                     active={route().current('products.index')}
                                 >
-                                    Proizvodi
+                                    Products
                                 </NavLink>
                                 <NavLink
                                     href={route('cart.index')}
                                     active={route().current('cart.index')}
                                 >
-                                    Korpa
+                                    Cart
                                 </NavLink>
                             </div>
                         </div>
@@ -150,13 +150,13 @@ export default function AuthenticatedLayout({ header, children }) {
                             href={route('products.index')}
                             active={route().current('products.index')}
                         >
-                            Proizvodi
+                            Products
                         </ResponsiveNavLink>
                         <ResponsiveNavLink
                             href={route('cart.index')}
                             active={route().current('cart.index')}
                         >
-                            Korpa
+                            Cart
                         </ResponsiveNavLink>
                     </div>
 

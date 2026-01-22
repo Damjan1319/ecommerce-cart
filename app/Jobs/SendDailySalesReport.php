@@ -3,30 +3,32 @@
 namespace App\Jobs;
 
 use App\Mail\DailySalesReport;
+use App\Models\NotificationLog;
+use App\Models\Sale;
 use App\Models\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Job za slanje dnevnog izveštaja o prodaji
+ * Job for sending daily sales reports
  * 
- * Ovaj job se pokreće svake večeri i šalje izveštaj
- * o svim proizvodima koji su prodati tog dana admin korisniku.
+ * This job runs every evening and sends a report
+ * about all products sold that day to the admin user.
  */
 class SendDailySalesReport implements ShouldQueue
 {
     use Queueable;
 
     /**
-     * Datum za koji se generiše izveštaj.
+     * Date for which the report is generated.
      */
     public string $date;
 
     /**
-     * Kreira novi job instance.
+     * Create a new job instance.
      * 
-     * @param string $date Datum u formatu Y-m-d
+     * @param string $date Date in Y-m-d format
      */
     public function __construct(string $date)
     {
@@ -34,31 +36,55 @@ class SendDailySalesReport implements ShouldQueue
     }
 
     /**
-     * Izvršava job.
-     * Pronalazi admin korisnika i šalje mu email sa dnevnim izveštajem.
+     * Execute the job.
+     * Finds admin user and sends email with daily report.
      */
     public function handle(): void
     {
         try {
-            // Pronalaženje admin korisnika
+            // Find admin user
             $admin = User::where('email', 'admin@example.com')->first();
 
-            // Ako ne postoji admin, kreiramo ga ili uzimamo prvog korisnika
+            // If admin doesn't exist, get first user
             if (!$admin) {
                 $admin = User::first();
             }
 
-            // Ako i dalje ne postoji admin, izlazimo
+            // If still no admin, exit
             if (!$admin) {
-                \Log::warning('Admin korisnik nije pronađen za slanje dnevnog izveštaja.');
+                \Log::warning('Admin user not found for sending daily report.');
                 return;
             }
 
-            // Slanje email-a adminu sa dnevnim izveštajem
+            // Get sales count and total for the date
+            $sales = Sale::whereDate('created_at', $this->date)->get();
+            $totalSales = $sales->sum('total');
+            $salesCount = $sales->count();
+
+            // Send email to admin with daily report
             Mail::to($admin->email)->send(new DailySalesReport($this->date));
+
+            // Log successful notification
+            NotificationLog::create([
+                'type' => 'daily_report',
+                'title' => 'Daily Sales Report - ' . $this->date,
+                'message' => "Daily sales report sent. Total sales: {$salesCount} transactions, Total revenue: $" . number_format($totalSales, 2),
+                'date' => $this->date,
+                'status' => 'sent',
+            ]);
         } catch (\Exception $e) {
-            // Logovanje greške
-            \Log::error('Greška pri slanju dnevnog izveštaja: ' . $e->getMessage());
+            // Log error
+            \Log::error('Error sending daily report: ' . $e->getMessage());
+
+            // Log failed notification
+            NotificationLog::create([
+                'type' => 'daily_report',
+                'title' => 'Daily Sales Report Failed - ' . $this->date,
+                'message' => "Failed to send daily sales report for {$this->date}.",
+                'date' => $this->date,
+                'status' => 'failed',
+                'error_message' => $e->getMessage(),
+            ]);
         }
     }
 }

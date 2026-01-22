@@ -15,15 +15,15 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-// API rute za proizvode
-// Svi endpoint-i su javno dostupni za pregled, ali mogu biti zaštićeni middleware-om
+// API routes for products
+// All endpoints are publicly available for viewing, but can be protected by middleware
 Route::prefix('products')->group(function () {
     Route::get('/', [ProductController::class, 'index'])->name('api.products.index');
     Route::get('/{id}', [ProductController::class, 'show'])->name('api.products.show');
 });
 
-// API rute za korpu - zahtevaju autentifikaciju
-Route::prefix('cart')->middleware('auth:sanctum')->group(function () {
+// API routes for cart - require authentication via session (for SPA)
+Route::prefix('cart')->middleware(['web', 'auth'])->group(function () {
     Route::get('/', [CartController::class, 'index'])->name('api.cart.index');
     Route::post('/', [CartController::class, 'store'])->name('api.cart.store');
     Route::get('/{id}', [CartController::class, 'show'])->name('api.cart.show');

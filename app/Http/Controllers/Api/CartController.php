@@ -4,45 +4,41 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CartItem;
+use App\Models\NotificationLog;
 use App\Models\Product;
 use App\Models\Sale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Controller za upravljanje korpom
+ * Cart Management Controller
  * 
- * Ova klasa sadrži metode za upravljanje korpom korisnika.
- * Sve operacije su vezane za trenutno prijavljenog korisnika.
+ * This class contains methods for managing user cart.
+ * All operations are tied to the currently authenticated user.
  */
 class CartController extends Controller
 {
-    /**
-     * Konstruktor - primenjuje auth middleware.
-     */
-    public function __construct()
-    {
-        $this->middleware('auth:sanctum');
-    }
+    // Middleware is defined in routes/api.php, not in constructor
 
     /**
-     * Vraća sve stavke korpe trenutno prijavljenog korisnika.
+     * Returns all cart items for the currently authenticated user.
      * 
      * @return JsonResponse
      */
     public function index(): JsonResponse
     {
         try {
-            // Učitavanje svih stavki korpe sa proizvodima
+            // Load all cart items with products
             $cartItems = CartItem::with('product')
                 ->where('user_id', Auth::id())
                 ->latest()
                 ->get();
 
-            // Izračunavanje ukupne cene
+            // Calculate total price
             $total = $cartItems->sum(function ($item) {
                 return $item->total;
             });
@@ -58,21 +54,21 @@ class CartController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška pri učitavanju korpe.',
+                'message' => 'Error loading cart.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Dodaje proizvod u korpu ili povećava količinu ako već postoji.
+     * Adds a product to cart or increases quantity if it already exists.
      * 
      * @param Request $request
      * @return JsonResponse
      */
     public function store(Request $request): JsonResponse
     {
-        // Validacija ulaznih podataka
+        // Validate input data
         $validator = Validator::make($request->all(), [
             'product_id' => 'required|exists:products,id',
             'quantity' => 'required|integer|min:1',
@@ -81,7 +77,7 @@ class CartController extends Controller
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška u validaciji podataka.',
+                'message' => 'Validation error.',
                 'errors' => $validator->errors(),
             ], 422);
         }
@@ -89,43 +85,43 @@ class CartController extends Controller
         try {
             $product = Product::findOrFail($request->product_id);
 
-            // Provera da li je proizvod na stanju
+            // Check if product is in stock
             if (!$product->isInStock()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Proizvod nije na stanju.',
+                    'message' => 'Product is out of stock.',
                 ], 400);
             }
 
-            // Provera da li postoji dovoljno proizvoda na stanju
+            // Check if there are enough products in stock
             if ($product->stock_quantity < $request->quantity) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Nedovoljno proizvoda na stanju. Dostupno: ' . $product->stock_quantity,
+                    'message' => 'Insufficient stock. Available: ' . $product->stock_quantity,
                 ], 400);
             }
 
-            // Provera da li korisnik već ima ovaj proizvod u korpi
+            // Check if user already has this product in cart
             $cartItem = CartItem::where('user_id', Auth::id())
                 ->where('product_id', $product->id)
                 ->first();
 
             if ($cartItem) {
-                // Ažuriranje količine
+                // Update quantity
                 $newQuantity = $cartItem->quantity + $request->quantity;
 
-                // Provera da li nova količina prelazi dostupno stanje
+                // Check if new quantity exceeds available stock
                 if ($product->stock_quantity < $newQuantity) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Nedovoljno proizvoda na stanju. Dostupno: ' . $product->stock_quantity . ', Već u korpi: ' . $cartItem->quantity,
+                        'message' => 'Insufficient stock. Available: ' . $product->stock_quantity . ', Already in cart: ' . $cartItem->quantity,
                     ], 400);
                 }
 
                 $cartItem->quantity = $newQuantity;
                 $cartItem->save();
             } else {
-                // Kreiranje nove stavke
+                // Create new cart item
                 $cartItem = CartItem::create([
                     'user_id' => Auth::id(),
                     'product_id' => $product->id,
@@ -133,30 +129,30 @@ class CartController extends Controller
                 ]);
             }
 
-            // Učitavanje sa proizvodom za vraćanje
+            // Load product for response
             $cartItem->load('product');
 
             return response()->json([
                 'success' => true,
-                'message' => 'Proizvod je uspešno dodat u korpu.',
+                'message' => 'Product successfully added to cart.',
                 'data' => $cartItem,
             ], 201);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Proizvod nije pronađen.',
+                'message' => 'Product not found.',
             ], 404);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška pri dodavanju proizvoda u korpu.',
+                'message' => 'Error adding product to cart.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Vraća određenu stavku korpe.
+     * Returns a specific cart item.
      * 
      * @param string $id
      * @return JsonResponse
@@ -175,19 +171,19 @@ class CartController extends Controller
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Stavka korpe nije pronađena.',
+                'message' => 'Cart item not found.',
             ], 404);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška pri učitavanju stavke korpe.',
+                'message' => 'Error loading cart item.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Ažurira količinu proizvoda u korpi.
+     * Updates the quantity of a product in the cart.
      * 
      * @param Request $request
      * @param string $id
@@ -195,7 +191,7 @@ class CartController extends Controller
      */
     public function update(Request $request, string $id): JsonResponse
     {
-        // Validacija ulaznih podataka
+        // Validate input data
         $validator = Validator::make($request->all(), [
             'quantity' => 'required|integer|min:1',
         ]);
@@ -203,7 +199,7 @@ class CartController extends Controller
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška u validaciji podataka.',
+                'message' => 'Validation error.',
                 'errors' => $validator->errors(),
             ], 422);
         }
@@ -215,39 +211,39 @@ class CartController extends Controller
 
             $product = $cartItem->product;
 
-            // Provera da li postoji dovoljno proizvoda na stanju
+            // Check if there are enough products in stock
             if ($product->stock_quantity < $request->quantity) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Nedovoljno proizvoda na stanju. Dostupno: ' . $product->stock_quantity,
+                    'message' => 'Insufficient stock. Available: ' . $product->stock_quantity,
                 ], 400);
             }
 
-            // Ažuriranje količine
+            // Update quantity
             $cartItem->quantity = $request->quantity;
             $cartItem->save();
 
             return response()->json([
                 'success' => true,
-                'message' => 'Količina je uspešno ažurirana.',
+                'message' => 'Quantity successfully updated.',
                 'data' => $cartItem->fresh(['product']),
             ], 200);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Stavka korpe nije pronađena.',
+                'message' => 'Cart item not found.',
             ], 404);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška pri ažuriranju količine.',
+                'message' => 'Error updating quantity.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Uklanja proizvod iz korpe.
+     * Removes a product from the cart.
      * 
      * @param string $id
      * @return JsonResponse
@@ -262,25 +258,25 @@ class CartController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Proizvod je uspešno uklonjen iz korpe.',
+                'message' => 'Product successfully removed from cart.',
             ], 200);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Stavka korpe nije pronađena.',
+                'message' => 'Cart item not found.',
             ], 404);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška pri uklanjanju proizvoda iz korpe.',
+                'message' => 'Error removing product from cart.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Procesira korpu - simulacija kupovine.
-     * Kreira prodaje i smanjuje stanje zaliha.
+     * Processes the cart - purchase simulation.
+     * Creates sales and decreases stock levels.
      * 
      * @return JsonResponse
      */
@@ -288,7 +284,7 @@ class CartController extends Controller
     {
         try {
             return DB::transaction(function () {
-                // Učitavanje svih stavki korpe
+                // Load all cart items
                 $cartItems = CartItem::with('product')
                     ->where('user_id', Auth::id())
                     ->get();
@@ -296,24 +292,24 @@ class CartController extends Controller
                 if ($cartItems->isEmpty()) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Korpa je prazna.',
+                        'message' => 'Cart is empty.',
                     ], 400);
                 }
 
-                // Provera stanja zaliha i kreiranje prodaja
+                // Check stock levels and create sales
                 $sales = [];
                 foreach ($cartItems as $cartItem) {
                     $product = $cartItem->product;
 
-                    // Provera da li postoji dovoljno proizvoda na stanju
+                    // Check if there are enough products in stock
                     if ($product->stock_quantity < $cartItem->quantity) {
-                        throw new \Exception('Nedovoljno proizvoda na stanju: ' . $product->name);
+                        throw new \Exception('Insufficient stock: ' . $product->name);
                     }
 
-                    // Smanjenje stanja zaliha
+                    // Decrease stock levels
                     $product->decreaseStock($cartItem->quantity);
 
-                    // Kreiranje prodaje
+                    // Create sale
                     $sale = Sale::create([
                         'product_id' => $product->id,
                         'user_id' => Auth::id(),
@@ -324,18 +320,30 @@ class CartController extends Controller
 
                     $sales[] = $sale;
 
-                    // Provera niskog stanja zaliha nakon prodaje
-                    if ($product->fresh()->isLowStock()) {
-                        \App\Jobs\SendLowStockNotification::dispatch($product->fresh());
+                    // Check for low stock after sale
+                    $productAfterSale = $product->fresh();
+                    if ($productAfterSale->isLowStock()) {
+                        // Log notification immediately (so it appears on dashboard even if queue worker is not running)
+                        NotificationLog::create([
+                            'type' => 'low_stock',
+                            'title' => 'Low Stock Alert: ' . $productAfterSale->name,
+                            'message' => "Product '{$productAfterSale->name}' has low stock. Only {$productAfterSale->stock_quantity} unit(s) remaining.",
+                            'product_id' => $productAfterSale->id,
+                            'status' => 'pending',
+                        ]);
+
+                        // Dispatch job to send email notification
+                        \App\Jobs\SendLowStockNotification::dispatch($productAfterSale);
+                        Log::info("Low stock detected for product: {$productAfterSale->name} ({$productAfterSale->stock_quantity} units). Notification logged and job dispatched.");
                     }
                 }
 
-                // Brisanje svih stavki iz korpe
+                // Delete all cart items
                 CartItem::where('user_id', Auth::id())->delete();
 
                 return response()->json([
                     'success' => true,
-                    'message' => 'Kupovina je uspešno završena.',
+                    'message' => 'Purchase successfully completed.',
                     'data' => [
                         'sales' => $sales,
                         'total' => collect($sales)->sum('total'),
@@ -345,7 +353,7 @@ class CartController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška pri procesiranju kupovine.',
+                'message' => 'Error processing purchase.',
                 'error' => $e->getMessage(),
             ], 500);
         }

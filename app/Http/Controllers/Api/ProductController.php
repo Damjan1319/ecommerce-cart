@@ -9,22 +9,22 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Controller za upravljanje proizvodima
+ * Product Management Controller
  * 
- * Ova klasa sadrži metode za CRUD operacije nad proizvodima.
- * Svi endpoint-i zahtevaju autentifikaciju.
+ * This class contains methods for CRUD operations on products.
+ * All endpoints require authentication.
  */
 class ProductController extends Controller
 {
     /**
-     * Vraća listu svih proizvoda.
+     * Returns a list of all products.
      * 
      * @return JsonResponse
      */
     public function index(): JsonResponse
     {
         try {
-            // Učitavanje svih proizvoda sa paginacijom
+            // Load all products with pagination
             $products = Product::latest()->paginate(15);
 
             return response()->json([
@@ -34,21 +34,21 @@ class ProductController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška pri učitavanju proizvoda.',
+                'message' => 'Error loading products.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Kreira novi proizvod.
+     * Creates a new product.
      * 
      * @param Request $request
      * @return JsonResponse
      */
     public function store(Request $request): JsonResponse
     {
-        // Validacija ulaznih podataka
+        // Validate input data
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'price' => 'required|numeric|min:0',
@@ -59,31 +59,31 @@ class ProductController extends Controller
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška u validaciji podataka.',
+                'message' => 'Validation error.',
                 'errors' => $validator->errors(),
             ], 422);
         }
 
         try {
-            // Kreiranje novog proizvoda
+            // Create new product
             $product = Product::create($validator->validated());
 
             return response()->json([
                 'success' => true,
-                'message' => 'Proizvod je uspešno kreiran.',
+                'message' => 'Product successfully created.',
                 'data' => $product,
             ], 201);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška pri kreiranju proizvoda.',
+                'message' => 'Error creating product.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Vraća detalje određenog proizvoda.
+     * Returns details of a specific product.
      * 
      * @param string $id
      * @return JsonResponse
@@ -100,19 +100,19 @@ class ProductController extends Controller
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Proizvod nije pronađen.',
+                'message' => 'Product not found.',
             ], 404);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška pri učitavanju proizvoda.',
+                'message' => 'Error loading product.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Ažurira postojeći proizvod.
+     * Updates an existing product.
      * 
      * @param Request $request
      * @param string $id
@@ -120,7 +120,7 @@ class ProductController extends Controller
      */
     public function update(Request $request, string $id): JsonResponse
     {
-        // Validacija ulaznih podataka
+        // Validate input data
         $validator = Validator::make($request->all(), [
             'name' => 'sometimes|required|string|max:255',
             'price' => 'sometimes|required|numeric|min:0',
@@ -131,7 +131,7 @@ class ProductController extends Controller
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška u validaciji podataka.',
+                'message' => 'Validation error.',
                 'errors' => $validator->errors(),
             ], 422);
         }
@@ -140,33 +140,33 @@ class ProductController extends Controller
             $product = Product::findOrFail($id);
             $product->update($validator->validated());
 
-            // Provera niskog stanja zaliha nakon ažuriranja
+            // Check for low stock after update
             if ($product->isLowStock()) {
-                // Dispatch job-a za slanje obaveštenja o niskom stanju
+                // Dispatch job to send low stock notification
                 \App\Jobs\SendLowStockNotification::dispatch($product);
             }
 
             return response()->json([
                 'success' => true,
-                'message' => 'Proizvod je uspešno ažuriran.',
+                'message' => 'Product successfully updated.',
                 'data' => $product->fresh(),
             ], 200);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Proizvod nije pronađen.',
+                'message' => 'Product not found.',
             ], 404);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška pri ažuriranju proizvoda.',
+                'message' => 'Error updating product.',
                 'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     /**
-     * Briše proizvod.
+     * Deletes a product.
      * 
      * @param string $id
      * @return JsonResponse
@@ -179,17 +179,17 @@ class ProductController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Proizvod je uspešno obrisan.',
+                'message' => 'Product successfully deleted.',
             ], 200);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Proizvod nije pronađen.',
+                'message' => 'Product not found.',
             ], 404);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Greška pri brisanju proizvoda.',
+                'message' => 'Error deleting product.',
                 'error' => $e->getMessage(),
             ], 500);
         }

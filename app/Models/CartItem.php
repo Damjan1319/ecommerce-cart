@@ -6,16 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Model za stavke korpe
+ * Cart Item Model
  * 
- * Ovaj model predstavlja stavke u korpi korisnika.
- * Svaka stavka je povezana sa korisnikom i proizvodom.
+ * This model represents items in user's cart.
+ * Each item is associated with a user and a product.
  */
 class CartItem extends Model
 {
     /**
-     * Imenovana masa dodele za batch operacije.
-     * Omogućava bezbednu masovnu dodelu vrednosti.
+     * The attributes that are mass assignable.
+     * Allows safe mass assignment of values.
      */
     protected $fillable = [
         'user_id',
@@ -24,16 +24,16 @@ class CartItem extends Model
     ];
 
     /**
-     * Tipovi podataka za određena polja.
-     * Osigurava konverziju u odgovarajuće tipove podataka.
+     * The attributes that should be cast.
+     * Ensures conversion to appropriate data types.
      */
     protected $casts = [
         'quantity' => 'integer',
     ];
 
     /**
-     * Relacija ka korisniku.
-     * Stavka korpe pripada jednom korisniku.
+     * Relationship to user.
+     * A cart item belongs to one user.
      */
     public function user(): BelongsTo
     {
@@ -41,8 +41,8 @@ class CartItem extends Model
     }
 
     /**
-     * Relacija ka proizvodu.
-     * Stavka korpe sadrži jedan proizvod.
+     * Relationship to product.
+     * A cart item contains one product.
      */
     public function product(): BelongsTo
     {
@@ -50,7 +50,7 @@ class CartItem extends Model
     }
 
     /**
-     * Izračunava ukupnu cenu stavke (cena * količina).
+     * Calculates total price of item (price * quantity).
      * 
      * @return float
      */

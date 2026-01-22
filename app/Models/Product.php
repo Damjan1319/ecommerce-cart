@@ -6,16 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Model za proizvode
+ * Product Model
  * 
- * Ovaj model predstavlja proizvode u e-commerce sistemu.
- * Svaki proizvod ima naziv, cenu i količinu na stanju.
+ * This model represents products in the e-commerce system.
+ * Each product has a name, price, and stock quantity.
  */
 class Product extends Model
 {
     /**
-     * Imenovana masa dodele za batch operacije.
-     * Omogućava bezbednu masovnu dodelu vrednosti.
+     * The attributes that are mass assignable.
+     * Allows safe mass assignment of values.
      */
     protected $fillable = [
         'name',
@@ -25,8 +25,8 @@ class Product extends Model
     ];
 
     /**
-     * Tipovi podataka za određena polja.
-     * Osigurava konverziju u odgovarajuće tipove podataka.
+     * The attributes that should be cast.
+     * Ensures conversion to appropriate data types.
      */
     protected $casts = [
         'price' => 'decimal:2',
@@ -34,8 +34,8 @@ class Product extends Model
     ];
 
     /**
-     * Relacija ka stavkama korpe.
-     * Proizvod može imati više stavki u korpama različitih korisnika.
+     * Relationship to cart items.
+     * A product can have multiple items in different users' carts.
      */
     public function cartItems(): HasMany
     {
@@ -43,8 +43,8 @@ class Product extends Model
     }
 
     /**
-     * Relacija ka prodajama.
-     * Proizvod može biti prodavan više puta.
+     * Relationship to sales.
+     * A product can be sold multiple times.
      */
     public function sales(): HasMany
     {
@@ -52,8 +52,8 @@ class Product extends Model
     }
 
     /**
-     * Proverava da li je stanje zaliha nisko.
-     * Smatra se niskim ako je manje ili jednako 5 komada.
+     * Checks if stock level is low.
+     * Considered low if less than or equal to 5 units.
      * 
      * @return bool
      */
@@ -63,7 +63,7 @@ class Product extends Model
     }
 
     /**
-     * Proverava da li je proizvod na stanju.
+     * Checks if product is in stock.
      * 
      * @return bool
      */
@@ -73,7 +73,7 @@ class Product extends Model
     }
 
     /**
-     * Smanjuje količinu na stanju za određeni iznos.
+     * Decreases stock quantity by specified amount.
      * 
      * @param int $quantity
      * @return bool

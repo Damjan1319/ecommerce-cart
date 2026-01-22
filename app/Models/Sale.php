@@ -6,16 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Model za prodaju
+ * Sale Model
  * 
- * Ovaj model predstavlja prodaju proizvoda.
- * Koristi se za praćenje prodaje i generisanje dnevnih izveštaja.
+ * This model represents product sales.
+ * Used for tracking sales and generating daily reports.
  */
 class Sale extends Model
 {
     /**
-     * Imenovana masa dodele za batch operacije.
-     * Omogućava bezbednu masovnu dodelu vrednosti.
+     * The attributes that are mass assignable.
+     * Allows safe mass assignment of values.
      */
     protected $fillable = [
         'product_id',
@@ -26,8 +26,8 @@ class Sale extends Model
     ];
 
     /**
-     * Tipovi podataka za određena polja.
-     * Osigurava konverziju u odgovarajuće tipove podataka.
+     * The attributes that should be cast.
+     * Ensures conversion to appropriate data types.
      */
     protected $casts = [
         'quantity' => 'integer',
@@ -38,8 +38,8 @@ class Sale extends Model
     ];
 
     /**
-     * Relacija ka proizvodu.
-     * Prodaja se odnosi na jedan proizvod.
+     * Relationship to product.
+     * A sale belongs to one product.
      */
     public function product(): BelongsTo
     {
@@ -47,8 +47,8 @@ class Sale extends Model
     }
 
     /**
-     * Relacija ka korisniku.
-     * Prodaja se odnosi na jednog korisnika (kupca).
+     * Relationship to user.
+     * A sale belongs to one user (customer).
      */
     public function user(): BelongsTo
     {

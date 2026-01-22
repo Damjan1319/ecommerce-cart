@@ -48,8 +48,8 @@ class User extends Authenticatable
     }
 
     /**
-     * Relacija ka stavkama korpe.
-     * Korisnik može imati više stavki u korpi.
+     * Relationship to cart items.
+     * A user can have multiple items in cart.
      */
     public function cartItems(): HasMany
     {
@@ -57,8 +57,8 @@ class User extends Authenticatable
     }
 
     /**
-     * Relacija ka prodajama.
-     * Korisnik može imati više prodaja (kupovina).
+     * Relationship to sales.
+     * A user can have multiple sales (purchases).
      */
     public function sales(): HasMany
     {
